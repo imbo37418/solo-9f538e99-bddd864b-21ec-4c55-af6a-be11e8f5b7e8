@@ -1,0 +1,8 @@
+.git
+.gitignore
+*.o
+*.so
+cpp/test_grid_solver
+core.*
+__pycache__
+*.pyc

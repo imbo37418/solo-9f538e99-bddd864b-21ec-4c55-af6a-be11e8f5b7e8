@@ -1,0 +1,14 @@
+# 构建产物
+cpp/*.o
+cpp/*.so
+cpp/test_grid_solver
+cpp/grid_solver_cli
+core.*
+
+# Python
+__pycache__/
+*.pyc
+
+# 本地环境
+.env
+.venv/

@@ -1,0 +1,19 @@
+services:
+  clamp-bench:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: grid-clamp-bench:latest
+    container_name: grid-clamp-bench
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      GRID_SOLVER_LIB: "/app/cpp/libgrid_solver.so"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python3", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

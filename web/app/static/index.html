@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刻槽电阻膜 · 铜夹试夹台</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #182033; --panel2: #1f2942; --line: #2c3a5c;
+    --txt: #e6ecf7; --muted: #93a1bd; --accent: #4f9cff;
+    --ok: #37c978; --warn: #f0b429; --bad: #ef5d6a; --zero: #b08cff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--txt);
+    font: 14px/1.5 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(380px, 1.1fr) 1fr;
+         gap: 16px; padding: 16px 24px; }
+  @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line);
+           border-radius: 10px; padding: 14px 16px; }
+  .panel h2 { font-size: 15px; margin: 0 0 10px; }
+  textarea { width: 100%; height: 110px; resize: vertical; background: var(--panel2);
+    color: var(--txt); border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  label { color: var(--muted); font-size: 13px; }
+  input[type=number], select {
+    background: var(--panel2); color: var(--txt); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 8px; width: 84px;
+  }
+  button {
+    background: var(--panel2); color: var(--txt); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent);
+    color: #08111f; font-weight: 600; }
+  .modes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .modes button.active { outline: 2px solid var(--accent); }
+  #gridWrap { overflow: auto; margin-top: 10px; border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px; background: var(--panel2); max-height: 460px; }
+  table.grid { border-collapse: collapse; table-layout: fixed; }
+  table.grid td {
+    width: 22px; height: 22px; min-width: 22px; border: 1px solid #263352;
+    text-align: center; vertical-align: middle; font-size: 10px;
+    cursor: pointer; user-select: none; padding: 0;
+  }
+  td.cell-0 { background: #11182a; }
+  td.cell-1 { background: #3a4a6e; }
+  td.pin-source { background: #ff7a45 !important; color: #1a0d05; }
+  td.pin-sink   { background: #5cdb95 !important; color: #06251a; }
+  td.pin-plus   { background: #4f9cff !important; color: #06142b; }
+  td.pin-minus  { background: #b08cff !important; color: #1c1030; }
+  td.pin-cand   { background: #f0b429 !important; color: #2a1f04; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px;
+    color: var(--muted); font-size: 12px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px;
+    height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .lg-0::before { background: #11182a; border: 1px solid #263352; }
+  .lg-1::before { background: #3a4a6e; }
+  .lg-source::before { background: #ff7a45; }
+  .lg-sink::before { background: #5cdb95; }
+  .lg-plus::before { background: #4f9cff; }
+  .lg-minus::before { background: #b08cff; }
+  .lg-cand::before { background: #f0b429; }
+  table.results { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  table.results th, table.results td { border: 1px solid var(--line);
+    padding: 7px 9px; text-align: right; font-variant-numeric: tabular-nums; }
+  table.results th { background: var(--panel2); color: var(--muted);
+    font-weight: 600; font-size: 12px; }
+  table.results td.l, table.results th.l { text-align: left; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 12px; white-space: nowrap; }
+  .b-ok { background: rgba(55,201,120,.15); color: var(--ok); }
+  .b-open { background: rgba(239,93,106,.15); color: var(--bad); }
+  .b-float { background: rgba(240,180,41,.15); color: var(--warn); }
+  .b-same { background: rgba(176,140,255,.15); color: var(--zero); }
+  #error { display: none; background: rgba(239,93,106,.12);
+    border: 1px solid var(--bad); color: #ffb3ba; padding: 8px 12px;
+    border-radius: 8px; margin-top: 10px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .selftest-pass { color: var(--ok); }
+  .selftest-fail { color: var(--bad); }
+  .coord { color: var(--muted); }
+  h3 { font-size: 13px; margin: 16px 0 4px; color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>刻槽电阻膜 · 铜夹试夹台</h1>
+  <p>粘贴最多 64×64 格膜图（1 导电 / 0 刻空），指定 1 A 进端、回端与正负测针，
+     再选最多 8 个候选夹点；页面给出无夹读数及每对夹点单独理想短接后的测针压差。
+     相邻导电格格心间电阻 1 Ω，膜边绝缘。</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>① 膜图输入</h2>
+    <div class="row">
+      <label>行数 <input type="number" id="rows" min="1" max="64" value="8"></label>
+      <label>列数 <input type="number" id="cols" min="1" max="64" value="8"></label>
+      <button id="btnParse">解析粘贴内容</button>
+      <button id="btnPreset8">完整 8×8</button>
+      <button id="btnPreset32">完整 32×32</button>
+      <button id="btnSlot">刻槽示例</button>
+      <button id="btnClear">全部刻空</button>
+    </div>
+    <textarea id="paste" placeholder="粘贴 0/1 膜图，行用换行分隔，也可用逗号/空格分隔，例如：&#10;1111&#10;1001&#10;1111"></textarea>
+
+    <h2 style="margin-top:14px">② 放置测点 / 夹点</h2>
+    <div class="row modes">
+      <button data-mode="paint1" class="active">涂导电</button>
+      <button data-mode="paint0">刻空</button>
+      <button data-mode="source">进端 +1A</button>
+      <button data-mode="sink">回端 −1A</button>
+      <button data-mode="plus">正测针 +</button>
+      <button data-mode="minus">负测针 −</button>
+      <button data-mode="cand">候选夹点</button>
+      <button data-mode="erase">擦除标记</button>
+    </div>
+    <div id="gridWrap"><table class="grid" id="grid"></table></div>
+    <div class="legend">
+      <span class="lg-0">刻空 0</span><span class="lg-1">导电 1</span>
+      <span class="lg-source">进端</span><span class="lg-sink">回端</span>
+      <span class="lg-plus">正测针</span><span class="lg-minus">负测针</span>
+      <span class="lg-cand">候选夹点（≤8）</span>
+    </div>
+
+    <div class="row" style="margin-top:12px">
+      <label>电流 <input type="number" id="current" min="0.0001" step="0.1" value="1"></label>
+      <span class="muted">A</span>
+      <button class="primary" id="btnSolve">计算全部夹点对</button>
+      <button id="btnSelftest">校验参考值 (8×8 / 32×32)</button>
+    </div>
+    <div id="error"></div>
+    <div id="selftest" class="muted" style="margin-top:8px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>③ 四线台读数</h2>
+    <div class="muted">压差 = V(正测针) − V(负测针)；电流无回路标为
+      <b>开路</b>；两针分属不连通膜区标为 <b>浮空</b>；
+      同在一块悬空膜区读 <b>0 V</b>。</div>
+    <h3>无夹读数</h3>
+    <table class="results" id="baseTable"></table>
+    <h3>候选夹点两两单独短接</h3>
+    <table class="results" id="pairTable">
+      <thead><tr><th class="l">夹点对（行,列）</th><th>状态</th>
+        <th>测针压差 / V</th><th>PCG 迭代</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="muted" id="meminfo" style="margin-top:8px"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const MAX_DIM = 64, MAX_CAND = 8;
+let R = 8, C = 8;
+let grid = [];
+let pins = { source: null, sink: null, plus: null, minus: null };
+let candidates = [];
+let mode = "paint1";
+let painting = false;
+
+const $ = id => document.getElementById(id);
+
+function makeFull(n) {
+  R = C = n;
+  $("rows").value = n; $("cols").value = n;
+  grid = new Array(n * n).fill(1);
+  pins = { source: 0, sink: n - 1, plus: (n - 1) * n, minus: n * n - 1 };
+  candidates = [];
+  $("paste").value = Array.from({ length: n }, (_, r) =>
+    grid.slice(r * n, (r + 1) * n).join("")).join("\n");
+  render();
+}
+
+function render() {
+  const tbl = $("grid");
+  tbl.innerHTML = "";
+  const pinClass = {};
+  if (pins.source !== null) pinClass[pins.source] = "pin-source";
+  if (pins.sink !== null) pinClass[pins.sink] = "pin-sink";
+  if (pins.plus !== null) pinClass[pins.plus] = "pin-plus";
+  if (pins.minus !== null) pinClass[pins.minus] = "pin-minus";
+  candidates.forEach(c => { if (!(c in pinClass)) pinClass[c] = "pin-cand"; });
+  const pinText = { [pins.source]: "I+", [pins.sink]: "I−",
+                    [pins.plus]: "V+", [pins.minus]: "V−" };
+  for (let r = 0; r < R; r++) {
+    const tr = document.createElement("tr");
+    for (let c = 0; c < C; c++) {
+      const idx = r * C + c;
+      const td = document.createElement("td");
+      td.className = "cell-" + grid[idx] + (pinClass[idx] ? " " + pinClass[idx] : "");
+      td.dataset.idx = idx;
+      td.textContent = pinText[idx] || (candidates.includes(idx) ? "夹" : "");
+      td.title = `(${r + 1},${c + 1})`;
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+}
+
+function cellAction(idx) {
+  if (mode === "paint1" || mode === "paint0") {
+    grid[idx] = mode === "paint1" ? 1 : 0;
+    if (grid[idx] === 0) {
+      for (const k of Object.keys(pins))
+        if (pins[k] === idx) pins[k] = null;
+      candidates = candidates.filter(c => c !== idx);
+    }
+  } else if (mode === "erase") {
+    for (const k of Object.keys(pins))
+      if (pins[k] === idx) pins[k] = null;
+    candidates = candidates.filter(c => c !== idx);
+  } else if (grid[idx] === 1) {
+    if (mode === "cand") {
+      const p = candidates.indexOf(idx);
+      if (p >= 0) candidates.splice(p, 1);
+      else if (candidates.length < MAX_CAND) candidates.push(idx);
+      else alert(`候选夹点最多 ${MAX_CAND} 个`);
+    } else {
+      const key = { source: "source", sink: "sink", plus: "plus", minus: "minus" }[mode];
+      pins[key] = (pins[key] === idx) ? null : idx;
+    }
+  }
+  render();
+}
+
+$("grid").addEventListener("mousedown", e => {
+  const td = e.target.closest("td");
+  if (!td) return;
+  painting = true;
+  cellAction(+td.dataset.idx);
+  e.preventDefault();
+});
+$("grid").addEventListener("mouseover", e => {
+  if (!painting) return;
+  const td = e.target.closest("td");
+  if (td && (mode === "paint0" || mode === "paint1")) cellAction(+td.dataset.idx);
+});
+document.addEventListener("mouseup", () => { painting = false; });
+
+document.querySelectorAll(".modes button").forEach(b => {
+  b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll(".modes button").forEach(x =>
+      x.classList.toggle("active", x === b));
+  });
+});
+
+$("btnParse").addEventListener("click", () => {
+  const text = $("paste").value.trim();
+  if (!text) return showError("粘贴区为空");
+  const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const perLine = lines.map(s => (s.match(/[01]/g) || []).join(""));
+  let flat;
+  if (perLine.length > 1 && perLine.every(s => s.length === perLine[0].length)) {
+    R = perLine.length; C = perLine[0].length;
+    flat = perLine.join("");
+  } else {
+    flat = (text.match(/[01]/g) || []).join("");
+    R = +$("rows").value; C = +$("cols").value;
+    if (flat.length !== R * C)
+      return showError(`解析出 ${flat.length} 格，与 ${R}×${C}=${R * C} 不符`);
+  }
+  if (R > MAX_DIM || C > MAX_DIM)
+    return showError(`膜图每维不得超过 ${MAX_DIM} 格`);
+  $("rows").value = R; $("cols").value = C;
+  grid = flat.split("").map(Number);
+  pins = { source: null, sink: null, plus: null, minus: null };
+  candidates = [];
+  hideError(); render();
+});
+
+$("btnPreset8").addEventListener("click", () => makeFull(8));
+$("btnPreset32").addEventListener("click", () => makeFull(32));
+$("btnClear").addEventListener("click", () => {
+  grid = new Array(R * C).fill(0);
+  pins = { source: null, sink: null, plus: null, minus: null };
+  candidates = []; render();
+});
+$("btnSlot").addEventListener("click", () => {
+  R = 8; C = 8; $("rows").value = 8; $("cols").value = 8;
+  grid = new Array(64).fill(1);
+  for (let r = 2; r <= 5; r++) grid[r * 8 + 3] = 0;  /* 竖向刻槽 */
+  grid[4 * 8 + 4] = 0; grid[4 * 8 + 5] = 0;
+  pins = { source: 0, sink: 7, plus: 56, minus: 63 };
+  candidates = [2 * 8 + 2, 2 * 8 + 4, 5 * 8 + 2, 5 * 8 + 4];
+  $("paste").value = Array.from({ length: 8 }, (_, r) =>
+    grid.slice(r * 8, (r + 1) * 8).join("")).join("\n");
+  render();
+});
+
+function showError(msg) { const e = $("error"); e.style.display = "block"; e.textContent = msg; }
+function hideError() { $("error").style.display = "none"; }
+
+const STATUS = {
+  0: ["正常", "b-ok"], 1: ["开路", "b-open"],
+  2: ["浮空", "b-float"], 3: ["悬空同区 · 0 V", "b-same"]
+};
+function fmtVoltage(res) {
+  if (res.status === 1 || res.status === 2) return "—";
+  if (res.status === 3) return "0.00000";
+  return res.voltage.toFixed(5);
+}
+function badge(status) {
+  const [name, cls] = STATUS[status];
+  return `<span class="badge ${cls}">${name}</span>`;
+}
+function coord(idx) {
+  const [r, c] = [Math.floor(idx / C) + 1, idx % C + 1];
+  return `(${r},${c})`;
+}
+
+$("btnSolve").addEventListener("click", async () => {
+  hideError();
+  for (const k of ["source", "sink", "plus", "minus"]) {
+    if (pins[k] === null) return showError("请先放置进端、回端、正测针、负测针四个测点");
+  }
+  const payload = {
+    rows: R, cols: C, grid,
+    source: pins.source, sink: pins.sink,
+    probe_plus: pins.plus, probe_minus: pins.minus,
+    candidates, current: parseFloat($("current").value) || 1.0
+  };
+  try {
+    const resp = await fetch("/api/solve", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+    if (!resp.ok) return showError(data.error || "求解失败");
+    renderResults(data);
+  } catch (err) {
+    showError("请求失败：" + err.message);
+  }
+});
+
+function renderResults(data) {
+  const nc = data.no_clamp;
+  $("baseTable").innerHTML =
+    `<thead><tr><th class="l">工况</th><th>状态</th><th>测针压差 / V</th>
+       <th>PCG 迭代</th></tr></thead>
+     <tbody><tr><td class="l">无夹</td><td>${badge(nc.status)}</td>
+       <td>${fmtVoltage(nc)}</td><td>${nc.iterations}</td></tr></tbody>`;
+  const tb = $("pairTable").querySelector("tbody");
+  if (!data.pairs.length) {
+    tb.innerHTML = `<tr><td colspan="4" class="l muted">候选夹点不足 2 个，无夹点对；
+      可在左侧选择“候选夹点”模式后点击格子（最多 ${MAX_CAND} 个）。</td></tr>`;
+  } else {
+    tb.innerHTML = data.pairs.map(p =>
+      `<tr><td class="l">${coord(p.a)} — ${coord(p.b)}</td>
+        <td>${badge(p.status)}</td><td>${fmtVoltage(p)}</td>
+        <td>${p.iterations}</td></tr>`).join("");
+  }
+  $("meminfo").textContent =
+    `求解器工作内存峰值 ${(data.peak_bytes / 1024).toFixed(1)} KiB ` +
+    `（库上限 32 MiB）`;
+}
+
+$("btnSelftest").addEventListener("click", async () => {
+  const out = $("selftest");
+  out.textContent = "自检中…";
+  const cases = [[8, 0.22662], [32, 0.22102]];
+  const lines = [];
+  let allPass = true;
+  for (const [n, expect] of cases) {
+    const payload = {
+      rows: n, cols: n, grid: new Array(n * n).fill(1),
+      source: 0, sink: n - 1, probe_plus: (n - 1) * n,
+      probe_minus: n * n - 1, candidates: [], current: 1.0
+    };
+    try {
+      const resp = await fetch("/api/solve", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const d = await resp.json();
+      const got = d.no_clamp.voltage;
+      const ok = Math.abs(got - expect) <= 20e-6;
+      allPass = allPass && ok;
+      lines.push(`<span class="${ok ? "selftest-pass" : "selftest-fail"}">${ok ? "✓" : "✗"} ` +
+        `${n}×${n}：期望 ${expect.toFixed(5)} V，实得 ${got.toFixed(5)} V，` +
+        `偏差 ${(Math.abs(got - expect) * 1e6).toFixed(2)} µV（容差 20 µV）</span>`);
+    } catch (err) {
+      allPass = false;
+      lines.push(`<span class="selftest-fail">✗ ${n}×${n} 请求失败：${err.message}</span>`);
+    }
+  }
+  out.innerHTML = lines.join("<br>");
+});
+
+makeFull(8);
+</script>
+</body>
+</html>
